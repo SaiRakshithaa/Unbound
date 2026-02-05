@@ -1,0 +1,574 @@
+<!-- index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Step LLM Processor - Unbound API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .config-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+
+        .config-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        .config-item {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        input[type="number"], select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+
+        select {
+            cursor: pointer;
+        }
+
+        .step-card {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            transition: all 0.3s;
+        }
+
+        .step-card:hover {
+            border-color: #667eea;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        }
+
+        .step-header {
+            font-size: 1.3em;
+            color: #667eea;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            font-family: inherit;
+            resize: vertical;
+            margin-bottom: 15px;
+        }
+
+        textarea:focus, input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 50px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .results-section {
+            margin-top: 40px;
+        }
+
+        .result-card {
+            background: #f8f9fa;
+            border-left: 5px solid #667eea;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+
+        .result-card.success {
+            border-left-color: #28a745;
+        }
+
+        .result-card.failure {
+            border-left-color: #dc3545;
+        }
+
+        .result-card.skipped {
+            border-left-color: #ffc107;
+            opacity: 0.7;
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .result-title {
+            font-size: 1.3em;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .badge {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+        }
+
+        .badge.success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .badge.failure {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .badge.skipped {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .result-content {
+            margin-bottom: 15px;
+        }
+
+        .result-label {
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 5px;
+        }
+
+        .result-text {
+            background: white;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+
+        .attempts-section {
+            background: #e9ecef;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+        }
+
+        .attempt-item {
+            background: white;
+            padding: 12px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+            border-left: 3px solid #6c757d;
+        }
+
+        .attempt-item.success {
+            border-left-color: #28a745;
+        }
+
+        .attempt-item.failure {
+            border-left-color: #dc3545;
+        }
+
+        .attempt-header {
+            font-weight: 600;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .loader {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .loader.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .error-message.active {
+            display: block;
+        }
+
+        .summary-box {
+            background: #e7f3ff;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border-left: 5px solid #0056b3;
+        }
+
+        .summary-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .summary-label {
+            font-weight: 600;
+        }
+
+        .info-note {
+            background: #d1ecf1;
+            border-left: 4px solid #0c5460;
+            padding: 12px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            color: #0c5460;
+        }
+
+        .api-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 Multi-Step LLM Processor <span class="api-badge">Unbound API</span></h1>
+        <p class="subtitle">Steps are chained together with automatic retry on failure using Kimi models</p>
+
+        <div class="info-note">
+            ℹ️ <strong>How it works:</strong> Each step uses output from previous steps. If a step fails validation, it retries automatically. Next step only executes if current step passes.
+        </div>
+
+        <div class="config-section">
+            <div class="config-row">
+                <div class="config-item">
+                    <label for="numSteps">Number of Steps:</label>
+                    <input type="number" id="numSteps" min="1" max="10" value="3">
+                </div>
+                <div class="config-item">
+                    <label for="maxRetries">Max Retries per Step:</label>
+                    <input type="number" id="maxRetries" min="1" max="5" value="3">
+                </div>
+                <div class="config-item">
+                    <label for="modelSelect">Model:</label>
+                    <select id="modelSelect">
+                        <option value="kimi-k2p5" selected>kimi-k2p5</option>
+                        <option value="kimi-k2-instruct-0905">kimi-k2-instruct-0905</option>
+                    </select>
+                </div>
+            </div>
+            <button class="btn" onclick="generateSteps()">Generate Steps</button>
+        </div>
+
+        <div id="stepsContainer"></div>
+
+        <button class="btn" id="processBtn" onclick="processSteps()" style="display: none;">
+            🚀 Process All Steps (with Auto-Retry)
+        </button>
+
+        <div class="loader" id="loader">
+            <div class="spinner"></div>
+            <p id="loaderText">Processing steps with Unbound API...</p>
+        </div>
+
+        <div class="error-message" id="errorMessage"></div>
+
+        <div class="results-section" id="resultsSection"></div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000';
+
+        function generateSteps() {
+            const numSteps = parseInt(document.getElementById('numSteps').value);
+            const container = document.getElementById('stepsContainer');
+            container.innerHTML = '';
+
+            for (let i = 1; i <= numSteps; i++) {
+                const stepCard = document.createElement('div');
+                stepCard.className = 'step-card';
+                stepCard.innerHTML = `
+                    <div class="step-header">Step ${i}</div>
+                    <div class="result-content">
+                        <label>Prompt:</label>
+                        <textarea id="prompt-${i}" rows="3" placeholder="Enter your prompt for this step... (will include output from previous steps automatically)"></textarea>
+                    </div>
+                    <div class="result-content">
+                        <label>Completion Criteria:</label>
+                        <textarea id="criteria-${i}" rows="2" placeholder="What criteria must the response meet to pass validation?"></textarea>
+                    </div>
+                `;
+                container.appendChild(stepCard);
+            }
+
+            document.getElementById('processBtn').style.display = 'inline-block';
+            document.getElementById('resultsSection').innerHTML = '';
+        }
+
+        async function processSteps() {
+            const numSteps = parseInt(document.getElementById('numSteps').value);
+            const maxRetries = parseInt(document.getElementById('maxRetries').value);
+            const model = document.getElementById('modelSelect').value;
+            const steps = [];
+
+            // Collect all steps
+            for (let i = 1; i <= numSteps; i++) {
+                const prompt = document.getElementById(`prompt-${i}`).value.trim();
+                const criteria = document.getElementById(`criteria-${i}`).value.trim();
+
+                if (!prompt || !criteria) {
+                    showError(`Please fill in both prompt and criteria for Step ${i}`);
+                    return;
+                }
+
+                steps.push({
+                    step_number: i,
+                    prompt: prompt,
+                    completion_criteria: criteria
+                });
+            }
+
+            // Show loader
+            document.getElementById('loader').classList.add('active');
+            document.getElementById('processBtn').disabled = true;
+            document.getElementById('errorMessage').classList.remove('active');
+            document.getElementById('resultsSection').innerHTML = '';
+
+            try {
+                const response = await fetch(`${API_URL}/process-steps`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        steps: steps,
+                        model: model,
+                        max_retries: maxRetries
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || `HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                displayResults(data);
+
+            } catch (error) {
+                showError(`Error: ${error.message}. Make sure your FastAPI server is running on ${API_URL}`);
+            } finally {
+                document.getElementById('loader').classList.remove('active');
+                document.getElementById('processBtn').disabled = false;
+            }
+        }
+
+        function displayResults(data) {
+            const resultsSection = document.getElementById('resultsSection');
+            resultsSection.innerHTML = '<h2 style="margin-bottom: 20px;">📊 Results</h2>';
+
+            // Summary box
+            const summaryBox = document.createElement('div');
+            summaryBox.className = 'summary-box';
+            summaryBox.innerHTML = `
+                <div class="summary-item">
+                    <span class="summary-label">Pipeline Status:</span>
+                    <span style="color: ${data.all_steps_passed ? '#28a745' : '#dc3545'}; font-weight: 600;">
+                        ${data.all_steps_passed ? '✓ All Steps Passed' : '✗ Pipeline Failed'}
+                    </span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">Steps Completed:</span>
+                    <span>${data.results.length}</span>
+                </div>
+                <div class="summary-item">
+                    <span class="summary-label">Total Tokens Used:</span>
+                    <span>${data.total_tokens}</span>
+                </div>
+            `;
+            resultsSection.appendChild(summaryBox);
+
+            // Individual step results
+            data.results.forEach((result, index) => {
+                const resultCard = document.createElement('div');
+
+                // Determine if step was skipped
+                const wasSkipped = index > 0 && !data.results[index - 1].meets_criteria;
+
+                resultCard.className = `result-card ${
+                    wasSkipped ? 'skipped' : (result.meets_criteria ? 'success' : 'failure')
+                }`;
+
+                let badgeHTML = '';
+                if (wasSkipped) {
+                    badgeHTML = '<div class="badge skipped">⊘ Skipped</div>';
+                } else {
+                    badgeHTML = `<div class="badge ${result.meets_criteria ? 'success' : 'failure'}">
+                        ${result.meets_criteria ? '✓ Passed' : '✗ Failed'}
+                    </div>`;
+                }
+
+                // Build attempts section
+                let attemptsHTML = '';
+                if (result.attempts && result.attempts.length > 0) {
+                    attemptsHTML = '<div class="attempts-section"><div class="result-label">Attempts:</div>';
+                    result.attempts.forEach(attempt => {
+                        attemptsHTML += `
+                            <div class="attempt-item ${attempt.meets_criteria ? 'success' : 'failure'}">
+                                <div class="attempt-header">
+                                    <span>Attempt ${attempt.attempt_number}</span>
+                                    <span style="font-size: 0.9em;">${attempt.meets_criteria ? '✓ Passed' : '✗ Failed'}</span>
+                                </div>
+                                <div style="font-size: 0.9em; color: #666; margin-bottom: 5px;">
+                                    ${attempt.validation_reason}
+                                </div>
+                                <div style="font-size: 0.85em; color: #888; background: #f8f9fa; padding: 8px; border-radius: 3px;">
+                                    ${attempt.response.substring(0, 150)}${attempt.response.length > 150 ? '...' : ''}
+                                </div>
+                            </div>
+                        `;
+                    });
+                    attemptsHTML += '</div>';
+                }
+
+                resultCard.innerHTML = `
+                    <div class="result-header">
+                        <div class="result-title">Step ${result.step_number}</div>
+                        ${badgeHTML}
+                    </div>
+
+                    <div class="result-content">
+                        <div class="result-label">Prompt:</div>
+                        <div class="result-text">${result.prompt}</div>
+                    </div>
+
+                    <div class="result-content">
+                        <div class="result-label">Final Response:</div>
+                        <div class="result-text">${result.final_response}</div>
+                    </div>
+
+                    <div class="result-content">
+                        <div class="result-label">Completion Criteria:</div>
+                        <div class="result-text">${result.completion_criteria}</div>
+                    </div>
+
+                    ${attemptsHTML}
+
+                    <div style="font-size: 0.9em; color: #666; margin-top: 15px; padding-top: 15px; border-top: 1px solid #dee2e6;">
+                        <strong>Total Attempts:</strong> ${result.total_attempts} |
+                        <strong>Tokens Used:</strong> ${result.tokens_used}
+                    </div>
+                `;
+
+                resultsSection.appendChild(resultCard);
+            });
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = message;
+            errorDiv.classList.add('active');
+        }
+
+        // Initialize with 3 steps on page load
+        window.onload = () => {
+            generateSteps();
+        };
+    </script>
+</body>
+</html>
